@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ConvexError } from "convex/values";
 import { useMutation, useQuery } from "convex/react";
 
+import { ConversationLink } from "@/components/app/conversation-link";
 import { EmptyPanel } from "@/components/app/empty-panel";
 import { PageHeader } from "@/components/app/page-header";
 import { ApplicationStatusBadge } from "@/components/app/status-badge";
@@ -176,6 +177,20 @@ export default function WorkerApplicationsPage() {
                     >
                       Withdraw
                     </Button>
+                  ) : null}
+                  {application.status === "accepted" ? (
+                    <>
+                      <ConversationLink
+                        applicationId={application._id}
+                        label="Message client"
+                      />
+                      <Link
+                        href="/app/worker/jobs"
+                        className={buttonClass({ variant: "ghost", size: "sm" })}
+                      >
+                        View job
+                      </Link>
+                    </>
                   ) : null}
                 </div>
               </li>

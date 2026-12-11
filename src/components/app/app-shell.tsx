@@ -113,6 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             label: "Applicants",
             icon: UsersIcon,
           },
+          { href: "/app/client/jobs", label: "Jobs", icon: CheckIcon },
         ]
       : []),
     { href: "/app/messages", label: "Messages", icon: ChatIcon },

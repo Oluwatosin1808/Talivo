@@ -58,6 +58,14 @@ export function formatDate(timestamp: number): string {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/** Date plus UTC time (HH:MM), for message timestamps. */
+export function formatTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const hours = String(date.getUTCHours()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
+  return `${formatDate(timestamp)} · ${hours}:${minutes}`;
+}
+
 export function formatDateInput(timestamp: number | undefined): string {
   if (timestamp === undefined) return "";
   return new Date(timestamp).toISOString().slice(0, 10);

@@ -7,6 +7,13 @@ type ApplicationStatus =
   | "accepted"
   | "declined"
   | "withdrawn";
+type JobStatus =
+  | "agreed"
+  | "in_progress"
+  | "submitted"
+  | "completed"
+  | "cancelled";
+type PaymentStatus = "pending" | "paid" | "confirmed";
 
 const base =
   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium";
@@ -66,6 +73,63 @@ export function ApplicationStatusBadge({
   return (
     <span className={cn(base, applicationTones[status], className)}>
       {applicationLabels[status]}
+    </span>
+  );
+}
+
+const jobTones: Record<JobStatus, string> = {
+  agreed: "border-primary/20 bg-violet-soft text-primary",
+  in_progress: "border-warning/25 bg-warning/10 text-warning",
+  submitted: "border-primary/20 bg-violet-soft text-primary",
+  completed: "border-success/25 bg-success/10 text-success",
+  cancelled: "border-line bg-surface-soft text-muted",
+};
+
+const jobLabels: Record<JobStatus, string> = {
+  agreed: "Agreed",
+  in_progress: "In progress",
+  submitted: "Submitted",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+export function JobStatusBadge({
+  status,
+  className,
+}: {
+  status: JobStatus;
+  className?: string;
+}) {
+  return (
+    <span className={cn(base, jobTones[status], className)}>
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {jobLabels[status]}
+    </span>
+  );
+}
+
+const paymentTones: Record<PaymentStatus, string> = {
+  pending: "border-warning/25 bg-warning/10 text-warning",
+  paid: "border-primary/20 bg-violet-soft text-primary",
+  confirmed: "border-success/25 bg-success/10 text-success",
+};
+
+const paymentLabels: Record<PaymentStatus, string> = {
+  pending: "Payment pending",
+  paid: "Marked paid",
+  confirmed: "Payment confirmed",
+};
+
+export function PaymentStatusBadge({
+  status,
+  className,
+}: {
+  status: PaymentStatus;
+  className?: string;
+}) {
+  return (
+    <span className={cn(base, paymentTones[status], className)}>
+      {paymentLabels[status]}
     </span>
   );
 }

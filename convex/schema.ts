@@ -85,8 +85,8 @@ const gigs = defineTable({
   .index("by_status_created", ["status", "createdAt"])
   .index("by_category_created", ["category", "createdAt"]);
 
-/* One person's application to one gig. `accepted` is the hand-off point to the
-   job itself (milestone 4); nothing here implies payment or escrow. */
+/* One person's application to one gig. `accepted` is the hand-off point:
+   accepting creates the job, conversation and payment record below. */
 const applications = defineTable({
   gigId: v.id("gigs"),
   workerId: v.id("users"),
@@ -105,6 +105,80 @@ const applications = defineTable({
   .index("by_gig", ["gigId"])
   .index("by_worker_created", ["workerId", "createdAt"])
   .index("by_gig_worker", ["gigId", "workerId"]);
+
+/* The conversation between a client and the worker they accepted for a gig.
+   One conversation per application. Read markers are per party so unread
+   counts never need a per-message read table. */
+const conversations = defineTable({
+  gigId: v.id("gigs"),
+  applicationId: v.id("applications"),
+  clientId: v.id("users"),
+  workerId: v.id("users"),
+  clientLastReadAt: v.number(),
+  workerLastReadAt: v.number(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+})
+  .index("by_application", ["applicationId"])
+  .index("by_client_updated", ["clientId", "updatedAt"])
+  .index("by_worker_updated", ["workerId", "updatedAt"]);
+
+const messages = defineTable({
+  conversationId: v.id("conversations"),
+  senderId: v.id("users"),
+  body: v.string(),
+  createdAt: v.number(),
+}).index("by_conversation_created", ["conversationId", "createdAt"]);
+
+/* The agreed piece of work after an application is accepted. Its lifecycle
+   (agreed → in progress → submitted → completed) is tracked here; money is
+   tracked separately in `payments` and never moves through Talivo. */
+const jobs = defineTable({
+  gigId: v.id("gigs"),
+  applicationId: v.id("applications"),
+  clientId: v.id("users"),
+  workerId: v.id("users"),
+  agreedRateKobo: v.number(),
+  status: v.union(
+    v.literal("agreed"),
+    v.literal("in_progress"),
+    v.literal("submitted"),
+    v.literal("completed"),
+    v.literal("cancelled"),
+  ),
+  deliveryNote: v.optional(v.string()),
+  cancelReason: v.optional(v.string()),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  startedAt: v.optional(v.number()),
+  submittedAt: v.optional(v.number()),
+  completedAt: v.optional(v.number()),
+  cancelledAt: v.optional(v.number()),
+})
+  .index("by_application", ["applicationId"])
+  .index("by_worker_created", ["workerId", "createdAt"])
+  .index("by_client_created", ["clientId", "createdAt"]);
+
+/* An off-platform payment record for a job. Talivo does not hold, move or
+   guarantee money: the client records that they paid (pending → paid) and
+   the worker confirms receipt (paid → confirmed), giving both sides a
+   shared trail of what was agreed and when it was settled elsewhere. */
+const payments = defineTable({
+  jobId: v.id("jobs"),
+  clientId: v.id("users"),
+  workerId: v.id("users"),
+  amountKobo: v.number(),
+  status: v.union(
+    v.literal("pending"),
+    v.literal("paid"),
+    v.literal("confirmed"),
+  ),
+  paymentNote: v.optional(v.string()),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  paidAt: v.optional(v.number()),
+  confirmedAt: v.optional(v.number()),
+}).index("by_job", ["jobId"]);
 
 /* Single-use password reset tokens. Only the SHA-256 hash is stored, so a
    database leak does not hand out working reset links. */
@@ -142,6 +216,10 @@ export default defineSchema({
   clientProfiles,
   gigs,
   applications,
+  conversations,
+  messages,
+  jobs,
+  payments,
   passwordResets,
   auditLogs,
 });

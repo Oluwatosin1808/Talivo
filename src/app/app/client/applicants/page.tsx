@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { ConvexError } from "convex/values";
 import { useMutation, useQuery } from "convex/react";
 
+import { ConversationLink } from "@/components/app/conversation-link";
 import { EmptyPanel } from "@/components/app/empty-panel";
 import { PageHeader } from "@/components/app/page-header";
 import { ApplicationStatusBadge } from "@/components/app/status-badge";
@@ -332,6 +333,19 @@ export default function ClientApplicantsPage() {
                       >
                         Accept
                       </Button>
+                    </div>
+                  ) : application.status === "accepted" ? (
+                    <div className="flex flex-wrap gap-2">
+                      <ConversationLink
+                        applicationId={application._id}
+                        label="Message worker"
+                      />
+                      <Link
+                        href="/app/client/jobs"
+                        className={buttonClass({ variant: "ghost", size: "sm" })}
+                      >
+                        View job
+                      </Link>
                     </div>
                   ) : null}
                 </div>

@@ -8,6 +8,7 @@ import { ConvexError } from "convex/values";
 import { useMutation, useQuery } from "convex/react";
 
 import { ApplyForm } from "@/components/app/apply-form";
+import { ConversationLink } from "@/components/app/conversation-link";
 import { EmptyPanel } from "@/components/app/empty-panel";
 import { GigStatusBadge, ApplicationStatusBadge } from "@/components/app/status-badge";
 import {
@@ -238,8 +239,8 @@ export default function GigDetailPage() {
                 {gig.client.location ?? "Location not stated"}
               </p>
               <p className="text-[12.5px] leading-relaxed text-muted">
-                Contact details are shared after you agree on a gig. Keep
-                questions about the work in the gig and your application.
+                When an application is accepted, a conversation about this gig
+                opens for both sides, so the agreed details stay in one place.
               </p>
             </CardBody>
           </Card>
@@ -346,6 +347,20 @@ export default function GigDetailPage() {
                       {formatNaira(activeApplication.proposedRateKobo)}
                     </span>
                   </p>
+                ) : null}
+                {activeApplication.status === "accepted" ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/app/worker/jobs"
+                      className={buttonClass({ variant: "secondary", size: "sm" })}
+                    >
+                      Open your job
+                    </Link>
+                    <ConversationLink
+                      applicationId={activeApplication._id}
+                      label="Message client"
+                    />
+                  </div>
                 ) : null}
                 {activeApplication.status === "submitted" ||
                 activeApplication.status === "shortlisted" ? (

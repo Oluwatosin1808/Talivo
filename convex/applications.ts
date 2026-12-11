@@ -303,8 +303,8 @@ export const clientApplicants = query({
 /**
  * A client shortlists, declines or accepts an application.
  *
- * Accepting fills the gig and declines everyone else still in play. Creating
- * the job record itself is milestone 4; this mutation stops at the decision.
+ * Accepting fills the gig, declines everyone else still in play, and creates
+ * the job, conversation and payment record for the accepted pair.
  */
 export const setApplicationStatus = mutation({
   args: {
@@ -384,12 +384,58 @@ export const setApplicationStatus = mutation({
         closedAt: now,
         updatedAt: now,
       });
+
+      // Accepting is the hand-off to a job: create the work record, the
+      // conversation between the two parties, and the off-platform payment
+      // record in the same transaction so the three can never drift apart.
+      const agreedRateKobo =
+        application.proposedRateKobo ?? gig.budgetMinKobo;
+      const existingJob = await ctx.db
+        .query("jobs")
+        .withIndex("by_application", (q) =>
+          q.eq("applicationId", application._id),
+        )
+        .unique();
+
+      let jobId = existingJob?._id;
+      if (existingJob === null) {
+        jobId = await ctx.db.insert("jobs", {
+          gigId: gig._id,
+          applicationId: application._id,
+          clientId: gig.clientId,
+          workerId: application.workerId,
+          agreedRateKobo,
+          status: "agreed",
+          createdAt: now,
+          updatedAt: now,
+        });
+        await ctx.db.insert("conversations", {
+          gigId: gig._id,
+          applicationId: application._id,
+          clientId: gig.clientId,
+          workerId: application.workerId,
+          clientLastReadAt: now,
+          workerLastReadAt: now,
+          createdAt: now,
+          updatedAt: now,
+        });
+        await ctx.db.insert("payments", {
+          jobId,
+          clientId: gig.clientId,
+          workerId: application.workerId,
+          amountKobo: agreedRateKobo,
+          status: "pending",
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
       await ctx.db.insert("auditLogs", {
         actorId: user._id,
         action: "application.accepted",
         entityType: "applications",
         entityId: application._id,
-        metadata: { gigId: gig._id, workerId: application.workerId },
+        metadata: { gigId: gig._id, workerId: application.workerId, jobId },
         createdAt: now,
       });
       return null;
