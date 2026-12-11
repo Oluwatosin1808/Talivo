@@ -6,10 +6,12 @@ people looking for flexible work apply with a short pitch. The whole flow —
 application, conversation, delivery and the payment record — lives in the app.
 
 > **Honest status:** Talivo does **not** hold, move or guarantee money yet.
-> Payments are settled directly between client and worker; the app only
-> records who marked what paid and when. Escrow, in-app payments and reviews
-> are planned, not live. (The repo folder and npm package are still named
-> `getgeegs` — a legacy name from before the Talivo rebrand.)
+> The default payment provider is a clearly-labelled **mock** (no real money
+> moves); real Paystack checkout activates only when `PAYMENTS_ENABLED=true`
+> and `PAYSTACK_SECRET_KEY` are set on the Convex deployment. Escrow is not
+> offered. Reviews exist but only from real completed jobs — never seeded.
+> (The repo folder and npm package are still named `getgeegs` — a legacy
+> name from before the Talivo rebrand.)
 
 ## Stack
 
@@ -53,6 +55,7 @@ land in the app at `/app`.
 | `npm run build`         | Production build                                        |
 | `npm run start`         | Run the production build                                |
 | `npm run lint`          | ESLint                                                  |
+| `npm test`              | Vitest: unit tests + convex-test marketplace flow       |
 
 ## Environment variables
 
@@ -70,6 +73,13 @@ land in the app at `/app`.
 - `RESEND_API_KEY` + `SITE_URL` (+ optional `AUTH_FROM_EMAIL`) — enables
   password-reset emails. Until these are set, both mail flows stay dormant;
   signups and resets still work, they just don't send mail.
+- Payments: with no payment env vars set, the **mock provider** is active
+  (demo only — `recordMockPayment` stamps payments paid with a mock
+  reference). Set `PAYMENTS_ENABLED=true` + `PAYSTACK_SECRET_KEY` to switch
+  checkout to Paystack, and register the webhook
+  `https://<deployment>.convex.site/paystack/webhook` in the Paystack
+  dashboard. Manual off-platform recording (`jobs.markPaymentPaid`) works
+  in both modes.
 
 **On Vercel (production):**
 
@@ -93,15 +103,23 @@ land in the app at `/app`.
 4. **Message**: the conversation thread at `/app/messages` (per-party read
    markers, unread counts, deep links from application/job pages).
 5. **Deliver**: worker marks the job `in_progress`, then submits work with a
-   delivery note (`submitted`); the client confirms completion (`completed`).
-   Either party can cancel a job that isn't completed or payment-confirmed.
-6. **Get paid (off-platform)**: the client records that they paid outside
-   Talivo (`paid`, optional reference note) and the worker confirms receipt
-   (`confirmed`). This is a shared paper trail only — no money moves here.
+   delivery note (`submitted`); the client confirms completion (`completed`)
+   or sends it back with a change request (`in_progress` + note). Either
+   party can cancel a job that isn't completed or payment-confirmed.
+   Completing a job increments the worker's completed-jobs count.
+6. **Get paid**: the client pays the agreed amount — via the mock provider
+   (demo), via Paystack checkout when configured, or off-platform by bank
+   transfer recorded manually. The worker confirms receipt. The payment row
+   tracks `pending → paid → confirmed` plus provider + reference; it is a
+   shared trail, and Talivo never holds the money.
+7. **Review**: after completion, each party can leave one 1–5★ review of the
+   other. Averages on public profiles (`/app/workers`, `/app/workers/[id]`)
+   are computed from review rows at read time.
 
-Every state change writes an `auditLogs` row. Guards (role, ownership,
-deadline, duplicate application, payment state) are enforced in the Convex
-mutations, never just in the UI.
+Every state change writes an `auditLogs` row and an in-app notification for
+the other party (`/app/notifications`, with unread badges in the sidebar).
+Guards (role, ownership, deadline, duplicate application, payment state,
+suspension) are enforced in the Convex mutations, never just in the UI.
 
 ### Waitlist
 
@@ -135,7 +153,8 @@ SHA-256 hashes, emailed as 30-minute links when Resend is configured.
 | App        | `/app` overview, `/app/onboarding`, `/app/profile`, `/app/settings`    |
 | Worker     | `/app/gigs` (feed + detail), `/app/worker/applications`, `/app/worker/jobs` |
 | Client     | `/app/client/gigs` (new/edit), `/app/client/applicants`, `/app/client/jobs` |
-| Shared     | `/app/messages` (inbox + threads), `/admin` (admin bootstrap accounts) |
+| Shared     | `/app/messages` (inbox + threads), `/app/notifications`, `/app/workers` (directory + public profiles) |
+| Admin      | `/admin` overview, `/users`, `/gigs`, `/jobs`, `/payments`, `/reviews`, `/waitlist` (admins only, audited) |
 
 ## Data model (`convex/schema.ts`)
 
@@ -143,14 +162,18 @@ SHA-256 hashes, emailed as 30-minute links when Resend is configured.
 - `users`, `workerProfiles`, `clientProfiles` — app accounts and profiles
 - `gigs`, `applications` — postings and applications (status + kobo budgets)
 - `conversations`, `messages` — per-accepted-application threads
-- `jobs`, `payments` — agreed work and its off-platform payment record
+- `jobs`, `payments` — agreed work and its payment record (provider-aware)
+- `notifications` — in-app notifications per recipient
+- `reviews` — post-completion star ratings, one per party per job
 - `passwordResets` — hashed single-use reset tokens
 - `auditLogs` — append-only trail of privileged/state-changing actions
 
 Function modules mirror the tables: `convex/gigs.ts`, `applications.ts`,
-`messages.ts`, `jobs.ts`, `waitlist.ts`, `users.ts`, `onboarding.ts`,
-`passwordReset.ts`, `notify.ts`, plus shared helpers in `convex/lib/`
-(`auth`, `validation`, `categories`).
+`messages.ts`, `jobs.ts`, `payments.ts` (+ `paymentCallbacks.ts`, `http.ts`
+webhook), `notifications.ts`, `reviews.ts`, `profiles.ts`, `admin.ts`,
+`waitlist.ts`, `users.ts`, `onboarding.ts`, `passwordReset.ts`, `notify.ts`,
+plus shared helpers in `convex/lib/` (`auth`, `validation`, `categories`,
+`notifications`).
 
 ## Deployment
 
@@ -168,12 +191,18 @@ src/app/           routes: (site) marketing, (auth), app/*, admin, auth/* handle
 src/components/    sections/ landing, product/ landing previews,
                    app/ in-app UI, auth/ forms, ui/ primitives
 src/lib/           content (landing copy/data), format, cn, error helpers
+tests/             Vitest unit tests + convex-test marketplace flow
 talivo-motion-video/  local marketing-video experiment (gitignored)
 ```
 
 ## Known notes
 
-- `npm run lint` is clean. Production builds are clean.
+- `npm run lint` is clean. Production builds are clean. `npm test` runs 22
+  tests: format/validation units plus a convex-test integration flow
+  (post → apply → accept → deliver → review → mock payment → admin
+  suspension). The integration test seeds sessions via a fake auth
+  component (`tests/fakeAuth/`) because Argon2 WASM password hashing
+  cannot run under convex-test.
 - In `next dev` only, Next logs PPR "instant UI" validation errors against
   the root layout (it reads the auth cookie behind a `Suspense` boundary).
   This is dev-mode noise on pre-existing routes; the production build runs
