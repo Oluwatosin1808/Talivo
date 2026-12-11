@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Local motion-video experiment (large media, not part of the app repo)
+talivo-motion-video/

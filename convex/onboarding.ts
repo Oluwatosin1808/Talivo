@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 
 import { mutation } from "./_generated/server";
 import { requireUser } from "./lib/auth";
+import { cleanList, cleanText, cleanUrl } from "./lib/validation";
 
 const role = v.union(
   v.literal("worker"),
@@ -11,69 +12,6 @@ const role = v.union(
 
 const MAX_SHORT_TEXT = 120;
 const MAX_LONG_TEXT = 600;
-
-function cleanText(
-  value: string | undefined,
-  maxLength: number,
-): string | undefined {
-  if (value === undefined) return undefined;
-  const trimmed = value.trim();
-  if (trimmed === "") return undefined;
-  if (trimmed.length > maxLength) {
-    throw new ConvexError({
-      code: "INVALID_INPUT",
-      message: `Keep this under ${maxLength} characters.`,
-    });
-  }
-  return trimmed;
-}
-
-function cleanList(
-  values: string[] | undefined,
-  maxItems: number,
-  maxItemLength: number,
-): string[] {
-  if (values === undefined) return [];
-  const seen = new Set<string>();
-  const cleaned: string[] = [];
-  for (const value of values) {
-    const trimmed = value.trim();
-    if (trimmed === "") continue;
-    if (trimmed.length > maxItemLength) {
-      throw new ConvexError({
-        code: "INVALID_INPUT",
-        message: `Each item must be under ${maxItemLength} characters.`,
-      });
-    }
-    const key = trimmed.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    cleaned.push(trimmed);
-    if (cleaned.length >= maxItems) break;
-  }
-  return cleaned;
-}
-
-function cleanUrl(value: string | undefined): string | undefined {
-  const trimmed = cleanText(value, 300);
-  if (trimmed === undefined) return undefined;
-  let url: URL;
-  try {
-    url = new URL(trimmed);
-  } catch {
-    throw new ConvexError({
-      code: "INVALID_INPUT",
-      message: "Enter a full URL starting with http:// or https://.",
-    });
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new ConvexError({
-      code: "INVALID_INPUT",
-      message: "Enter a full URL starting with http:// or https://.",
-    });
-  }
-  return url.toString();
-}
 
 /**
  * Finish account setup. One form covers both sides of the marketplace: people

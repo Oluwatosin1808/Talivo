@@ -52,15 +52,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  /* Close the mobile menu whenever the route changes. Adjusting state
+     during render (React's recommended pattern for prop-derived resets)
+     avoids an effect-triggered extra render. */
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
+
   useEffect(() => {
     syncIdentity({}).catch(() => {
       /* The proxy refreshes the session; the next load will retry. */
     });
   }, [syncIdentity]);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (

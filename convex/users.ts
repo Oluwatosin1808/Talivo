@@ -83,7 +83,7 @@ export const syncIdentity = mutation({
     const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
 
-    let user = await ctx.db.get(userId);
+    const user = await ctx.db.get(userId);
     if (user === null) return null;
 
     const username = await ctx.runQuery(

@@ -53,6 +53,59 @@ const clientProfiles = defineTable({
   updatedAt: v.number(),
 }).index("by_user", ["userId"]);
 
+/* A gig posted by a client. Money is stored in kobo as whole numbers so no
+   amount is ever rounded by floating point. `applicationCount` is a denormalised
+   counter kept in step with the applications table inside the same mutation. */
+const gigs = defineTable({
+  clientId: v.id("users"),
+  title: v.string(),
+  description: v.string(),
+  category: v.string(),
+  skills: v.array(v.string()),
+  location: v.optional(v.string()),
+  remote: v.boolean(),
+  budgetType: v.union(v.literal("fixed"), v.literal("daily")),
+  budgetMinKobo: v.number(),
+  budgetMaxKobo: v.optional(v.number()),
+  durationDays: v.optional(v.number()),
+  deadline: v.optional(v.number()),
+  status: v.union(
+    v.literal("draft"),
+    v.literal("open"),
+    v.literal("closed"),
+    v.literal("filled"),
+  ),
+  applicationCount: v.number(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  publishedAt: v.optional(v.number()),
+  closedAt: v.optional(v.number()),
+})
+  .index("by_client", ["clientId"])
+  .index("by_status_created", ["status", "createdAt"])
+  .index("by_category_created", ["category", "createdAt"]);
+
+/* One person's application to one gig. `accepted` is the hand-off point to the
+   job itself (milestone 4); nothing here implies payment or escrow. */
+const applications = defineTable({
+  gigId: v.id("gigs"),
+  workerId: v.id("users"),
+  pitch: v.string(),
+  proposedRateKobo: v.optional(v.number()),
+  status: v.union(
+    v.literal("submitted"),
+    v.literal("shortlisted"),
+    v.literal("accepted"),
+    v.literal("declined"),
+    v.literal("withdrawn"),
+  ),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+})
+  .index("by_gig", ["gigId"])
+  .index("by_worker_created", ["workerId", "createdAt"])
+  .index("by_gig_worker", ["gigId", "workerId"]);
+
 /* Single-use password reset tokens. Only the SHA-256 hash is stored, so a
    database leak does not hand out working reset links. */
 const passwordResets = defineTable({
@@ -87,6 +140,8 @@ export default defineSchema({
   users,
   workerProfiles,
   clientProfiles,
+  gigs,
+  applications,
   passwordResets,
   auditLogs,
 });

@@ -8,8 +8,12 @@
  * @module
  */
 
+import type * as applications from "../applications.js";
 import type * as auth from "../auth.js";
+import type * as gigs from "../gigs.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_categories from "../lib/categories.js";
+import type * as lib_validation from "../lib/validation.js";
 import type * as notify from "../notify.js";
 import type * as onboarding from "../onboarding.js";
 import type * as passwordReset from "../passwordReset.js";
@@ -23,8 +27,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  applications: typeof applications;
   auth: typeof auth;
+  gigs: typeof gigs;
   "lib/auth": typeof lib_auth;
+  "lib/categories": typeof lib_categories;
+  "lib/validation": typeof lib_validation;
   notify: typeof notify;
   onboarding: typeof onboarding;
   passwordReset: typeof passwordReset;
