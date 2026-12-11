@@ -69,7 +69,7 @@ export function WaitlistForm() {
   if (done) {
     return (
       <div
-        className="rounded-xl border border-ink/10 bg-paper p-6 md:p-8"
+        className="rounded-xl border border-ink/10 bg-paper p-6 text-ink md:p-8"
         role="status"
         aria-live="polite"
       >
@@ -96,7 +96,7 @@ export function WaitlistForm() {
               setDone(false);
               setAlreadyJoined(false);
             }}
-            className="inline-flex h-11 items-center justify-center rounded-full border border-ink/25 px-5 text-sm font-medium transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-ink/25 px-5 text-sm font-medium"
           >
             Use a different email
           </button>
@@ -115,7 +115,7 @@ export function WaitlistForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-xl border border-ink/10 bg-paper p-6 md:p-8"
+      className="rounded-xl border border-ink/10 bg-paper p-6 text-ink md:p-8"
     >
       <fieldset>
         <legend className="text-[13.5px] font-medium text-ink">
@@ -216,7 +216,7 @@ export function WaitlistForm() {
       <button
         type="submit"
         disabled={sending}
-        className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-paper transition-all duration-200 hover:-translate-y-px hover:bg-ink-raise active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 sm:w-auto"
+        className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-paper disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         {sending ? "Joining…" : "Join the waitlist"}
         <ArrowRightIcon className="size-4" />

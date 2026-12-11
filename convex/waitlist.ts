@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { mutation } from "./_generated/server";
+import { internalMutation, mutation } from "./_generated/server";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -43,5 +43,23 @@ export const join = mutation({
     });
 
     return { status: "joined" as const };
+  },
+});
+
+/* Operations only (`npx convex run waitlist:removeByEmail`): honour a request
+   to be removed from the list, or clear a test row. Internal, so the public
+   form can never call it. */
+export const removeByEmail = internalMutation({
+  args: { email: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { email }) => {
+    const normalized = email.trim().toLowerCase();
+    const existing = await ctx.db
+      .query("waitlist")
+      .withIndex("by_email", (q) => q.eq("email", normalized))
+      .unique();
+    if (!existing) return false;
+    await ctx.db.delete(existing._id);
+    return true;
   },
 });
