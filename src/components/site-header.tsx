@@ -46,12 +46,8 @@ export function SiteHeader() {
 
   return (
     <header
-      className={cn(
-        "sticky top-0 z-50 bg-paper transition-[border-color,box-shadow] duration-300",
-        scrolled
-          ? "border-b border-line shadow-[0_1px_0_rgba(23,25,23,0.03)]"
-          : "border-b border-transparent",
-      )}
+      data-raised={scrolled}
+      className="liquid-glass sticky top-0 z-50 transition-[box-shadow] duration-300"
     >
       <div className="shell flex h-16 items-center justify-between gap-4">
         <a
@@ -70,7 +66,7 @@ export function SiteHeader() {
             <a
               key={link.href}
               href={link.href}
-              className="rounded-full px-3.5 py-2 text-[13.5px] text-subtle transition-colors duration-200 hover:bg-surface hover:text-ink"
+              className="rounded-full px-3.5 py-2 text-[13.5px] text-ink/80 transition-colors duration-200 hover:bg-white/60 hover:text-ink"
             >
               {link.label}
             </a>
@@ -93,7 +89,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className="-mr-2 grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-surface lg:hidden"
+          className="-mr-2 grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-white/60 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
