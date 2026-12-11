@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 
 import { ConversationLink } from "@/components/app/conversation-link";
 import { EmptyPanel } from "@/components/app/empty-panel";
+import { JobReviewSection } from "@/components/app/job-review";
 import { PageHeader } from "@/components/app/page-header";
 import {
   JobStatusBadge,
@@ -156,9 +157,12 @@ function WorkerPaymentActions({ job, payment }: { job: Doc<"jobs">; payment: Doc
       ) : null}
       {payment.status === "pending" ? (
         <p className="text-[12.5px] leading-relaxed text-muted">
-          Payment is agreed at {formatNaira(payment.amountKobo)} and settled
-          outside Talivo. The client marks it paid here once sent — you’ll
-          confirm receipt when it lands.
+          Payment is agreed at {formatNaira(payment.amountKobo)}.
+          {payment.provider === "mock"
+            ? " The client is paying with the mock provider (demo — no real money moves), then marks it paid here."
+            : payment.provider === "paystack"
+              ? " The client pays through Paystack checkout, then marks it paid here."
+              : " The client marks it paid here once sent outside Talivo — you’ll confirm receipt when it lands."}
         </p>
       ) : null}
       {payment.status === "paid" ? (
@@ -170,7 +174,9 @@ function WorkerPaymentActions({ job, payment }: { job: Doc<"jobs">; payment: Doc
             {payment.paidAt !== undefined
               ? `Marked paid ${formatDate(payment.paidAt)}.`
               : "Marked paid by the client."}{" "}
-            Only confirm when the money is actually in your account.
+            {payment.provider === "mock"
+              ? "This was a mock payment — no real money moved."
+              : "Only confirm when the money is actually in your account."}
           </p>
         </div>
       ) : null}
@@ -180,7 +186,11 @@ function WorkerPaymentActions({ job, payment }: { job: Doc<"jobs">; payment: Doc
           {payment.confirmedAt !== undefined
             ? ` on ${formatDate(payment.confirmedAt)}`
             : ""}
-          . Settled outside Talivo.
+          . {payment.provider === "mock"
+            ? "Mock provider — no real money moved."
+            : payment.provider === "paystack"
+              ? "Paid via Paystack."
+              : "Settled outside Talivo."}
         </p>
       ) : null}
     </div>
@@ -242,6 +252,13 @@ function JobCard({ row }: { row: JobRow }) {
         </p>
       ) : null}
 
+      {job.changeRequestNote ? (
+        <p className="mt-3 rounded-field border border-warning/30 bg-warning/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink/90">
+          <span className="font-medium">Changes requested:</span>{" "}
+          {job.changeRequestNote}
+        </p>
+      ) : null}
+
       {job.status === "cancelled" && job.cancelReason ? (
         <p className="mt-3 text-[13px] text-muted">
           Cancelled — {job.cancelReason}
@@ -251,6 +268,7 @@ function JobCard({ row }: { row: JobRow }) {
       <div className="mt-4 space-y-4 border-t border-line pt-4">
         <WorkerJobActions job={job} />
         <WorkerPaymentActions job={job} payment={payment} />
+        <JobReviewSection job={job} />
         <div className="flex flex-wrap gap-2">
           <ConversationLink
             applicationId={job.applicationId}

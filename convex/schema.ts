@@ -24,6 +24,9 @@ const users = defineTable({
   createdAt: v.number(),
   lastSeenAt: v.optional(v.number()),
   updatedAt: v.optional(v.number()),
+  /* Set by an admin to suspend the account. Suspended users keep their
+     history but cannot post gigs or apply until reinstated. */
+  suspendedAt: v.optional(v.number()),
 }).index("by_email", ["email"]);
 
 /* Worker-side profile, created during onboarding when the account can find
@@ -147,6 +150,7 @@ const jobs = defineTable({
     v.literal("cancelled"),
   ),
   deliveryNote: v.optional(v.string()),
+  changeRequestNote: v.optional(v.string()),
   cancelReason: v.optional(v.string()),
   createdAt: v.number(),
   updatedAt: v.number(),
@@ -174,11 +178,47 @@ const payments = defineTable({
     v.literal("confirmed"),
   ),
   paymentNote: v.optional(v.string()),
+  /* How the payment was settled: "mock" for the demo provider, "paystack"
+     when Paystack keys are configured, or absent for the manual
+     off-platform record. `providerRef` is the provider's transaction
+     reference, used by the Paystack webhook to match callbacks. */
+  provider: v.optional(
+    v.union(v.literal("mock"), v.literal("paystack"), v.literal("off_platform")),
+  ),
+  providerRef: v.optional(v.string()),
   createdAt: v.number(),
   updatedAt: v.number(),
   paidAt: v.optional(v.number()),
   confirmedAt: v.optional(v.number()),
-}).index("by_job", ["jobId"]);
+})
+  .index("by_job", ["jobId"])
+  .index("by_provider_ref", ["providerRef"]);
+
+/* In-app notifications. One row per recipient per event; the link points at
+   the page where the event can be acted on. */
+const notifications = defineTable({
+  userId: v.id("users"),
+  type: v.string(),
+  title: v.string(),
+  body: v.string(),
+  link: v.optional(v.string()),
+  readAt: v.optional(v.number()),
+  createdAt: v.number(),
+}).index("by_user_created", ["userId", "createdAt"]);
+
+/* A rating left by one party about the other after a job completes. One
+   review per reviewer per job. Averages are computed from these rows at
+   read time, never stored or seeded. */
+const reviews = defineTable({
+  jobId: v.id("jobs"),
+  reviewerId: v.id("users"),
+  revieweeId: v.id("users"),
+  rating: v.number(),
+  comment: v.optional(v.string()),
+  createdAt: v.number(),
+})
+  .index("by_reviewee_created", ["revieweeId", "createdAt"])
+  .index("by_job_reviewer", ["jobId", "reviewerId"]);
 
 /* Single-use password reset tokens. Only the SHA-256 hash is stored, so a
    database leak does not hand out working reset links. */
@@ -220,6 +260,8 @@ export default defineSchema({
   messages,
   jobs,
   payments,
+  notifications,
+  reviews,
   passwordResets,
   auditLogs,
 });

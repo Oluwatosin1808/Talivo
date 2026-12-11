@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 
 import { ConversationLink } from "@/components/app/conversation-link";
 import { EmptyPanel } from "@/components/app/empty-panel";
+import { JobReviewSection } from "@/components/app/job-review";
 import { PageHeader } from "@/components/app/page-header";
 import {
   JobStatusBadge,
@@ -29,9 +30,11 @@ type JobRow = {
 
 function ClientJobActions({ job }: { job: Doc<"jobs"> }) {
   const completeJob = useMutation(api.jobs.completeJob);
+  const requestChanges = useMutation(api.jobs.requestChanges);
   const cancelJob = useMutation(api.jobs.cancelJob);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [changeNote, setChangeNote] = useState("");
 
   async function run(key: string, action: () => Promise<unknown>) {
     setBusy(key);
@@ -85,6 +88,44 @@ function ClientJobActions({ job }: { job: Doc<"jobs"> }) {
           Cancel job
         </button>
       </div>
+      {job.status === "submitted" ? (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (changeNote.trim().length < 10) {
+              setError("Tell the worker what to change (at least 10 characters).");
+              return;
+            }
+            void run("changes", () =>
+              requestChanges({ jobId: job._id, note: changeNote.trim() }),
+            );
+          }}
+        >
+          <Field
+            id={`change-note-${job._id}`}
+            label="Send back for changes"
+            hint="The worker sees this note and the job goes back to in progress."
+            className="min-w-[14rem] flex-1"
+          >
+            <Input
+              id={`change-note-${job._id}`}
+              value={changeNote}
+              onChange={(event) => setChangeNote(event.target.value)}
+              maxLength={1000}
+              placeholder="e.g. Please fix the second photo set"
+            />
+          </Field>
+          <Button
+            type="submit"
+            size="sm"
+            variant="outline"
+            loading={busy === "changes"}
+          >
+            Request changes
+          </Button>
+        </form>
+      ) : null}
     </div>
   );
 }
@@ -97,23 +138,51 @@ function ClientPaymentActions({
   payment: Doc<"payments"> | null;
 }) {
   const markPaid = useMutation(api.jobs.markPaymentPaid);
+  const recordMockPayment = useMutation(api.payments.recordMockPayment);
+  const initializePaystack = useAction(api.payments.initializePaystack);
+  const providerInfo = useQuery(api.payments.providerInfo);
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (payment === null) return null;
 
+  async function onProviderPay() {
+    setError(null);
+    if (providerInfo?.provider === "paystack") {
+      setBusy("paystack");
+      try {
+        const { authorizationUrl } = await initializePaystack({
+          paymentId: payment!._id,
+        });
+        window.location.assign(authorizationUrl);
+      } catch (caught) {
+        setError(
+          errorMessage(caught, "Couldn’t start Paystack checkout. Try again."),
+        );
+        setBusy(null);
+      }
+      return;
+    }
+    setBusy("mock");
+    try {
+      await recordMockPayment({ jobId: job._id });
+    } catch (caught) {
+      setError(errorMessage(caught, "That didn’t go through. Please try again."));
+      setBusy(null);
+    }
+  }
+
   async function onMarkPaid(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    setBusy("manual");
     setError(null);
     try {
       await markPaid({ jobId: job._id, paymentNote: note.trim() || undefined });
+      setBusy(null);
     } catch (caught) {
-      setError(
-        errorMessage(caught, "That didn’t go through. Please try again."),
-      );
-      setBusy(false);
+      setError(errorMessage(caught, "That didn’t go through. Please try again."));
+      setBusy(null);
     }
   }
 
@@ -125,33 +194,50 @@ function ClientPaymentActions({
         </p>
       ) : null}
       {payment.status === "pending" ? (
-        <form onSubmit={(event) => void onMarkPaid(event)} className="space-y-2">
-          <p className="text-[12.5px] leading-relaxed text-muted">
-            Agreed amount: {formatNaira(payment.amountKobo)}, settled outside
-            Talivo (for example by bank transfer). Once you’ve sent it, record
-            it here so the worker can confirm receipt.
-          </p>
-          <div className="flex flex-wrap items-end gap-2">
-            <Field
-              id={`payment-note-${job._id}`}
-              label="Reference"
-              optional
-              hint="e.g. transfer reference, if you have one."
-              className="min-w-[12rem] flex-1"
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              loading={busy === "mock" || busy === "paystack"}
+              onClick={() => void onProviderPay()}
             >
-              <Input
-                id={`payment-note-${job._id}`}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                maxLength={200}
-                placeholder="Optional"
-              />
-            </Field>
-            <Button type="submit" size="sm" loading={busy}>
-              I’ve paid
+              {providerInfo?.provider === "paystack"
+                ? `Pay ${formatNaira(payment.amountKobo)} with Paystack`
+                : `Pay ${formatNaira(payment.amountKobo)} (mock provider)`}
             </Button>
+            <span className="text-[12px] text-muted">
+              {providerInfo === undefined
+                ? "Loading payment provider…"
+                : providerInfo.label}
+            </span>
           </div>
-        </form>
+          <form onSubmit={(event) => void onMarkPaid(event)} className="space-y-2">
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              Settled outside Talivo instead (for example by bank transfer)?
+              Record it here so the worker can confirm receipt.
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <Field
+                id={`payment-note-${job._id}`}
+                label="Reference"
+                optional
+                hint="e.g. transfer reference, if you have one."
+                className="min-w-[12rem] flex-1"
+              >
+                <Input
+                  id={`payment-note-${job._id}`}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  maxLength={200}
+                  placeholder="Optional"
+                />
+              </Field>
+              <Button type="submit" size="sm" variant="outline" loading={busy === "manual"}>
+                I’ve paid outside Talivo
+              </Button>
+            </div>
+          </form>
+        </div>
       ) : null}
       {payment.status === "paid" ? (
         <p className="text-[12.5px] leading-relaxed text-muted">
@@ -159,8 +245,14 @@ function ClientPaymentActions({
           {payment.paidAt !== undefined
             ? ` on ${formatDate(payment.paidAt)}`
             : ""}
-          {payment.paymentNote ? ` · Ref: ${payment.paymentNote}` : ""}.
-          Waiting for the worker to confirm receipt.
+          {payment.provider === "mock"
+            ? " via the mock provider (no real money moved)"
+            : payment.provider === "paystack"
+              ? " via Paystack"
+              : payment.paymentNote
+                ? ` · Ref: ${payment.paymentNote}`
+                : ""}
+          . Waiting for the worker to confirm receipt.
         </p>
       ) : null}
       {payment.status === "confirmed" ? (
@@ -169,7 +261,11 @@ function ClientPaymentActions({
           {payment.confirmedAt !== undefined
             ? ` on ${formatDate(payment.confirmedAt)}`
             : ""}
-          . Settled outside Talivo.
+          . {payment.provider === "mock"
+            ? "Mock provider — no real money moved."
+            : payment.provider === "paystack"
+              ? "Paid via Paystack."
+              : "Settled outside Talivo."}
         </p>
       ) : null}
     </div>
@@ -231,6 +327,13 @@ function JobCard({ row }: { row: JobRow }) {
         </p>
       ) : null}
 
+      {job.changeRequestNote && job.status === "in_progress" ? (
+        <p className="mt-3 rounded-field border border-warning/30 bg-warning/5 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink/90">
+          <span className="font-medium">You asked for changes:</span>{" "}
+          {job.changeRequestNote}
+        </p>
+      ) : null}
+
       {job.status === "cancelled" && job.cancelReason ? (
         <p className="mt-3 text-[13px] text-muted">
           Cancelled — {job.cancelReason}
@@ -240,6 +343,7 @@ function JobCard({ row }: { row: JobRow }) {
       <div className="mt-4 space-y-4 border-t border-line pt-4">
         <ClientJobActions job={job} />
         <ClientPaymentActions job={job} payment={payment} />
+        <JobReviewSection job={job} />
         <div className="flex flex-wrap gap-2">
           <ConversationLink
             applicationId={job.applicationId}
@@ -254,6 +358,23 @@ function JobCard({ row }: { row: JobRow }) {
 export default function ClientJobsPage() {
   const me = useQuery(api.users.currentUser);
   const jobs = useQuery(api.jobs.clientJobs);
+  const verifyPaystack = useAction(api.payments.verifyPaystack);
+
+  // Returning from Paystack checkout lands here with ?reference=… — verify
+  // server-side instead of trusting the redirect, then strip the param.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") ?? params.get("trx_ref");
+    if (!reference) return;
+    void verifyPaystack({ reference })
+      .catch(() => undefined)
+      .finally(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("reference");
+        url.searchParams.delete("trx_ref");
+        window.history.replaceState({}, "", url.toString());
+      });
+  }, [verifyPaystack]);
 
   if (me === undefined || jobs === undefined) {
     return (

@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
+import { notifyUser } from "./lib/notifications";
 import { boundedInt, requiredText } from "./lib/validation";
 
 const MAX_PITCH = 1500;
@@ -11,6 +12,13 @@ const MIN_PITCH = 20;
 const MAX_RATE_KOBO = 100_000_000 * 100;
 
 function assertWorker(user: Doc<"users">) {
+  if (user.suspendedAt !== undefined) {
+    throw new ConvexError({
+      code: "FORBIDDEN",
+      message:
+        "Your account is suspended, so you can't apply for gigs. Contact Talivo support if you think this is a mistake.",
+    });
+  }
   if (user.role !== "worker" && user.role !== "both") {
     throw new ConvexError({
       code: "FORBIDDEN",
@@ -152,6 +160,13 @@ export const applyToGig = mutation({
         entityId: existing._id,
         createdAt: now,
       });
+      await notifyUser(ctx, {
+        userId: gig.clientId,
+        type: "application.submitted",
+        title: "New application",
+        body: `${user.name.trim() || "A worker"} applied to “${gig.title}”.`,
+        link: "/app/client/applicants",
+      });
       return existing._id;
     }
 
@@ -175,6 +190,13 @@ export const applyToGig = mutation({
       entityId: applicationId,
       metadata: { gigId: gig._id },
       createdAt: now,
+    });
+    await notifyUser(ctx, {
+      userId: gig.clientId,
+      type: "application.submitted",
+      title: "New application",
+      body: `${user.name.trim() || "A worker"} applied to “${gig.title}”.`,
+      link: "/app/client/applicants",
     });
 
     return applicationId;
@@ -372,6 +394,13 @@ export const setApplicationStatus = mutation({
             status: "declined",
             updatedAt: now,
           });
+          await notifyUser(ctx, {
+            userId: other.workerId,
+            type: "application.declined",
+            title: "Gig filled",
+            body: `“${gig.title}” has been filled by another applicant, so your application was not selected.`,
+            link: "/app/worker/applications",
+          });
         }
       }
 
@@ -438,6 +467,13 @@ export const setApplicationStatus = mutation({
         metadata: { gigId: gig._id, workerId: application.workerId, jobId },
         createdAt: now,
       });
+      await notifyUser(ctx, {
+        userId: application.workerId,
+        type: "application.accepted",
+        title: "You got the gig",
+        body: `Your application for “${gig.title}” was accepted. The job is ready in your workspace.`,
+        link: "/app/worker/jobs",
+      });
       return null;
     }
 
@@ -462,6 +498,20 @@ export const setApplicationStatus = mutation({
       entityId: application._id,
       metadata: { gigId: gig._id },
       createdAt: now,
+    });
+    await notifyUser(ctx, {
+      userId: application.workerId,
+      type:
+        args.status === "shortlisted"
+          ? "application.shortlisted"
+          : "application.declined",
+      title:
+        args.status === "shortlisted" ? "You were shortlisted" : "Not selected",
+      body:
+        args.status === "shortlisted"
+          ? `You are on the shortlist for “${gig.title}”. The client will decide soon.`
+          : `Your application for “${gig.title}” was not selected this time.`,
+      link: "/app/worker/applications",
     });
 
     return null;

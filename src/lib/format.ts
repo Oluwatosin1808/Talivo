@@ -78,6 +78,11 @@ export function dateInputToTimestamp(value: string): number | undefined {
   return Number.isNaN(timestamp) ? undefined : timestamp;
 }
 
+/** One-decimal display for an average rating such as 4.7. */
+export function formatAverageRating(average: number): string {
+  return average.toFixed(1);
+}
+
 export function formatDuration(days: number | undefined): string | null {
   if (days === undefined) return null;
   if (days === 1) return "1 day";

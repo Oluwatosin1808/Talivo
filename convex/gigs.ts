@@ -22,6 +22,13 @@ const MIN_AMOUNT_KOBO = 100 * 100; // ₦100
 const MAX_AMOUNT_KOBO = 100_000_000 * 100; // ₦100m
 
 function assertClient(user: Doc<"users">) {
+  if (user.suspendedAt !== undefined) {
+    throw new ConvexError({
+      code: "FORBIDDEN",
+      message:
+        "Your account is suspended, so you can't post gigs. Contact Talivo support if you think this is a mistake.",
+    });
+  }
   if (user.role !== "client" && user.role !== "both") {
     throw new ConvexError({
       code: "FORBIDDEN",

@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
+import { notifyUser } from "./lib/notifications";
 import { requiredText } from "./lib/validation";
 
 const MAX_BODY = 2000;
@@ -182,6 +183,18 @@ export const sendMessage = mutation({
       ...(loaded.viewerIsClient
         ? { clientLastReadAt: now }
         : { workerLastReadAt: now }),
+    });
+
+    const otherId = loaded.viewerIsClient
+      ? loaded.conversation.workerId
+      : loaded.conversation.clientId;
+    const gig = await ctx.db.get(loaded.conversation.gigId);
+    await notifyUser(ctx, {
+      userId: otherId,
+      type: "message.received",
+      title: "New message",
+      body: `${user.name.trim() || "The other party"} messaged about “${gig?.title ?? "your gig"}”.`,
+      link: "/app/messages",
     });
 
     return messageId;

@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 
 import { EmptyPanel } from "@/components/app/empty-panel";
+import { RatingStars } from "@/components/app/job-review";
 import { PageHeader } from "@/components/app/page-header";
 import { UserIcon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { formatAverageRating, formatDate } from "@/lib/format";
 import { api } from "../../../../convex/_generated/api";
 
 const availabilityLabels: Record<string, string> = {
@@ -38,6 +40,10 @@ function Definition({
 
 export default function ProfilePage() {
   const me = useQuery(api.users.currentUser);
+  const myReviews = useQuery(
+    api.reviews.listForUser,
+    me ? { userId: me._id, limit: 20 } : "skip",
+  );
 
   if (me === undefined) {
     return (
@@ -60,12 +66,20 @@ export default function ProfilePage() {
         title="Your profile"
         description="What you share on Talivo. Clients and workers see this when you apply or post a gig."
         actions={
-          <Link
-            href="/app/onboarding"
-            className={buttonClass({ variant: "secondary" })}
-          >
-            Update details
-          </Link>
+          <>
+            <Link
+              href={`/app/workers/${me._id}`}
+              className={buttonClass({ variant: "outline" })}
+            >
+              Public view
+            </Link>
+            <Link
+              href="/app/onboarding"
+              className={buttonClass({ variant: "secondary" })}
+            >
+              Update details
+            </Link>
+          </>
         }
       />
 
@@ -213,6 +227,61 @@ export default function ProfilePage() {
           </CardBody>
         </Card>
       ) : null}
+
+      <Card>
+        <CardHeader
+          title="Reviews received"
+          description="Ratings left by people you have completed jobs with."
+        />
+        <CardBody className="px-0 py-0">
+          {myReviews === undefined ? (
+            <p className="px-5 py-6 text-[13.5px] text-muted">Loading reviews…</p>
+          ) : myReviews.length === 0 ? (
+            <p className="px-5 py-6 text-[13.5px] leading-relaxed text-muted">
+              No reviews yet. After a job is confirmed complete, the other
+              party can leave a rating here.
+            </p>
+          ) : (
+            <>
+              <p className="flex items-center gap-2 px-5 pt-4 text-[13px] text-ink">
+                <RatingStars
+                  value={
+                    myReviews.reduce((sum, r) => sum + r.review.rating, 0) /
+                    myReviews.length
+                  }
+                />
+                <span className="font-medium">
+                  {formatAverageRating(
+                    myReviews.reduce((sum, r) => sum + r.review.rating, 0) /
+                      myReviews.length,
+                  )}{" "}
+                  average · {myReviews.length} review
+                  {myReviews.length === 1 ? "" : "s"}
+                </span>
+              </p>
+              <ul className="divide-y divide-line">
+                {myReviews.map(({ review, reviewerName, gigTitle }) => (
+                  <li key={review._id} className="px-5 py-4">
+                    <p className="flex flex-wrap items-center gap-2 text-[13px] text-ink">
+                      <RatingStars value={review.rating} />
+                      <span className="font-medium">{reviewerName}</span>
+                      <span className="text-muted">· {gigTitle}</span>
+                      <span className="text-muted">
+                        · {formatDate(review.createdAt)}
+                      </span>
+                    </p>
+                    {review.comment ? (
+                      <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/90">
+                        {review.comment}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </CardBody>
+      </Card>
     </div>
   );
 }

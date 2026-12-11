@@ -313,3 +313,12 @@ export function LogOutIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function BellIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 9.5a6 6 0 1 1 12 0c0 4 1.8 5.5 1.8 5.5H4.2S6 13.5 6 9.5" />
+      <path d="M10.2 19a2 2 0 0 0 3.6 0" />
+    </Base>
+  );
+}

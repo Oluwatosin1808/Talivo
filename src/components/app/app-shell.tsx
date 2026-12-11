@@ -8,6 +8,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 
 import {
+  BellIcon,
   BriefcaseIcon,
   ChatIcon,
   CheckIcon,
@@ -30,6 +31,7 @@ type NavItem = {
   href: string;
   label: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
+  badge?: number;
 };
 
 function initials(name: string, email: string) {
@@ -45,6 +47,13 @@ function isActive(pathname: string, href: string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const me = useQuery(api.users.currentUser);
+  const unreadNotifications = useQuery(api.notifications.unreadCount);
+  const conversations = useQuery(api.messages.myConversations);
+  const unreadMessages =
+    conversations?.reduce(
+      (sum, conversation) => sum + conversation.unreadCount,
+      0,
+    ) ?? 0;
   const syncIdentity = useMutation(api.users.syncIdentity);
   const { signOut } = useAuthActions();
   const pathname = usePathname();
@@ -114,9 +123,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             icon: UsersIcon,
           },
           { href: "/app/client/jobs", label: "Jobs", icon: CheckIcon },
+          {
+            href: "/app/workers",
+            label: "Browse workers",
+            icon: UsersIcon,
+          },
         ]
       : []),
-    { href: "/app/messages", label: "Messages", icon: ChatIcon },
+    {
+      href: "/app/messages",
+      label: "Messages",
+      icon: ChatIcon,
+      badge: unreadMessages > 0 ? unreadMessages : undefined,
+    },
+    {
+      href: "/app/notifications",
+      label: "Notifications",
+      icon: BellIcon,
+      badge:
+        unreadNotifications !== undefined && unreadNotifications > 0
+          ? unreadNotifications
+          : undefined,
+    },
     { href: "/app/profile", label: "Profile", icon: UserIcon },
     { href: "/app/settings", label: "Settings", icon: SettingsIcon },
   ];
@@ -147,7 +175,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   <Icon className="size-[18px]" />
-                  {item.label}
+                  <span className="flex-1">{item.label}</span>
+                  {item.badge !== undefined ? (
+                    <span
+                      aria-label={`${item.badge} unread`}
+                      className="tnum inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10.5px] leading-none font-semibold text-white"
+                    >
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );

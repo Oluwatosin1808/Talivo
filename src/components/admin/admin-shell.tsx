@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -10,12 +10,14 @@ import { useQuery } from "convex/react";
 import { LogOutIcon, ShieldIcon } from "@/components/icons";
 import { Wordmark } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { api } from "../../../convex/_generated/api";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const me = useQuery(api.users.currentUser);
   const { signOut } = useAuthActions();
   const router = useRouter();
+  const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
 
   if (me === undefined) {
@@ -75,8 +77,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-paper">
       <header className="border-b border-line bg-surface">
-        <div className="shell flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="shell flex h-16 items-center justify-between gap-4">          <div className="flex items-center gap-3">
             <Link href="/admin" className="rounded-md" aria-label="Talivo admin home">
               <Wordmark tone="dark" />
             </Link>
@@ -112,6 +113,40 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Button>
           </nav>
         </div>
+        <nav
+          aria-label="Admin sections"
+          className="shell flex gap-1 overflow-x-auto pb-3"
+        >
+          {[
+            { href: "/admin", label: "Overview" },
+            { href: "/admin/users", label: "Users" },
+            { href: "/admin/gigs", label: "Gigs" },
+            { href: "/admin/jobs", label: "Jobs" },
+            { href: "/admin/payments", label: "Payments" },
+            { href: "/admin/reviews", label: "Reviews" },
+            { href: "/admin/waitlist", label: "Waitlist" },
+          ].map((item) => {
+            const active =
+              item.href === "/admin"
+                ? pathname === "/admin"
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
+                  active
+                    ? "bg-violet-soft text-primary"
+                    : "text-muted hover:bg-surface-soft hover:text-ink",
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
       <main id="main" className="shell py-10 md:py-12">
         {children}
