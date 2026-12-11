@@ -1,26 +1,325 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Talivo — design system
+   One source of truth for the whole product. Semantic names are preferred for
+   new UI; the older aliases (paper, ink, lime, surface) are kept so existing
+   marketing components keep working while they are migrated.
+   ========================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* ---- Brand ------------------------------------------------------------ */
+  --tv-violet: #5d3fd3; /* primary action + brand */
+  --tv-violet-hover: #4b2fbf;
+  --tv-lavender: #9966cc; /* secondary emphasis, selected surfaces */
+  --tv-lavender-soft: #c9b6ef; /* accent text on dark surfaces (AA) */
+  --tv-coral: #fc3f36; /* limited urgency / highlight accent */
+  --tv-coral-strong: #c22b24; /* coral when used as text */
+
+  /* ---- Neutrals --------------------------------------------------------- */
+  --tv-bg: #faf9fc;
+  --tv-surface: #ffffff;
+  --tv-surface-soft: #f4f3f7;
+  --tv-violet-soft: #f2eeff;
+  --tv-ink: #191821;
+  --tv-muted: #777481;
+  --tv-subtle: #5e5b68;
+  --tv-line: #eae8ef;
+  --tv-dark: #211a32;
+  --tv-dark-raise: #2a2240;
+  --tv-line-dark: #3a3053;
+
+  /* ---- Status ----------------------------------------------------------- */
+  --tv-success: #0f7b4f;
+  --tv-warning: #a15c00;
+  --tv-danger: #b42318;
+
+  /* ---- Legacy aliases (marketing components) ---------------------------- */
+  --gg-paper: var(--tv-bg);
+  --gg-ink: var(--tv-ink);
+  --gg-ink-raise: var(--tv-dark-raise);
+  --gg-muted: var(--tv-muted);
+  --gg-subtle: var(--tv-subtle);
+  --gg-lime: var(--tv-violet);
+  --gg-lime-deep: var(--tv-violet-hover);
+  --gg-surface: var(--tv-surface-soft);
+  --gg-line: var(--tv-line);
+  --gg-line-dark: var(--tv-line-dark);
+  --gg-card: var(--tv-surface);
+
+  /* ---- Typography ------------------------------------------------------ */
+  --gg-display: var(--font-fraunces), "Iowan Old Style", Georgia, "Times New Roman",
+    serif;
+  --gg-body: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Semantic */
+  --color-primary: var(--tv-violet);
+  --color-primary-hover: var(--tv-violet-hover);
+  --color-secondary: var(--tv-lavender);
+  --color-lavender-soft: var(--tv-lavender-soft);
+  --color-coral: var(--tv-coral);
+  --color-coral-strong: var(--tv-coral-strong);
+  --color-violet-soft: var(--tv-violet-soft);
+  --color-dark: var(--tv-dark);
+  --color-dark-raise: var(--tv-dark-raise);
+  --color-success: var(--tv-success);
+  --color-warning: var(--tv-warning);
+  --color-danger: var(--tv-danger);
+
+  /* Aliases used by the existing marketing components */
+  --color-paper: var(--gg-paper);
+  --color-ink: var(--gg-ink);
+  --color-ink-raise: var(--gg-ink-raise);
+  --color-muted: var(--gg-muted);
+  --color-subtle: var(--gg-subtle);
+  --color-lime: var(--gg-lime);
+  --color-lime-deep: var(--gg-lime-deep);
+  --color-surface: var(--gg-surface);
+  --color-line: var(--gg-line);
+  --color-line-dark: var(--gg-line-dark);
+  --color-card: var(--gg-card);
+
+  /* Radii + elevation */
+  --radius-field: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-panel: 1.25rem;
+  --shadow-card: 0 1px 2px rgba(25, 24, 33, 0.05), 0 12px 32px -24px rgba(25, 24, 33, 0.4);
+  --shadow-raise: 0 1px 2px rgba(25, 24, 33, 0.06), 0 24px 48px -32px rgba(25, 24, 33, 0.45);
+  --shadow-overlay: 0 32px 80px -24px rgba(25, 24, 33, 0.35);
+
+  --font-display: var(--gg-display);
+  --font-sans: var(--gg-body);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--gg-paper);
+    color: var(--gg-ink);
+    font-family: var(--gg-body);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--tv-violet);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tv-violet);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .dark-zone :focus-visible {
+    outline-color: var(--tv-lavender-soft);
+  }
+
+  /* Anchor targets clear the sticky header */
+  [id] {
+    scroll-margin-top: 6.5rem;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* ---- Page container -------------------------------------------------- */
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1240px;
+    padding-inline: 20px;
+  }
+
+  @media (width >= 48rem) {
+    .shell {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .shell {
+      padding-inline: 48px;
+    }
+  }
+
+  /* ---- Editorial display scale ----------------------------------------- */
+  .display-1 {
+    font-family: var(--gg-display);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 7.2vw, 5.5rem);
+    line-height: 0.97;
+    letter-spacing: -0.03em;
+    font-variation-settings: "opsz" 144;
+  }
+
+  .display-2 {
+    font-family: var(--gg-display);
+    font-weight: 400;
+    font-size: clamp(2.125rem, 4.6vw, 3.75rem);
+    line-height: 1.03;
+    letter-spacing: -0.025em;
+    font-variation-settings: "opsz" 120;
+  }
+
+  .display-3 {
+    font-family: var(--gg-display);
+    font-weight: 400;
+    font-size: clamp(1.625rem, 2.8vw, 2.375rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variation-settings: "opsz" 72;
+  }
+
+  .display-4 {
+    font-family: var(--gg-display);
+    font-weight: 400;
+    font-size: clamp(1.3125rem, 1.8vw, 1.625rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-variation-settings: "opsz" 40;
+  }
+
+  .lede {
+    font-size: clamp(1.0625rem, 1.2vw, 1.1875rem);
+    line-height: 1.65;
+  }
+
+  /* ---- Numeric UI data (prices, ratings) ------------------------------- */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* ---- Scroll strips --------------------------------------------------- */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ---- Accordion ------------------------------------------------------- */
+  .accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .accordion-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+
+  .accordion-panel > .accordion-inner {
+    overflow: hidden;
+  }
+
+  /* ---- Scroll reveal (progressive: only active once JS is present) -----
+     Server-rendered visible; the Reveal component hides below-fold elements
+     after they hydrate, then flips data-reveal="shown" on scroll. No JS →
+     no attribute is ever set → content stays visible. */
+  .reveal {
+    transition:
+      opacity 720ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      transform 720ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal[data-reveal="hidden"] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition: none;
+    will-change: opacity, transform;
+  }
+
+  .reveal[data-reveal="shown"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---- Gentle movement in the hero composition ------------------------- */
+  @keyframes gg-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -9px, 0);
+    }
+  }
+
+  .float-a {
+    animation: gg-float 8s ease-in-out infinite;
+  }
+
+  .float-b {
+    animation: gg-float 11s ease-in-out infinite reverse;
+  }
+
+  @keyframes gg-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .hero-enter {
+    animation: gg-enter 800ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+
+  @keyframes gg-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+/* ---- Reduced motion ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .reveal,
+  .reveal[data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

@@ -1,14 +1,19 @@
 {
-  "name": "getgeegs-tmp",
+  "name": "getgeegs",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:all": "convex dev --start \"npm run dev\"",
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
+    "convex": "^1.51.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
