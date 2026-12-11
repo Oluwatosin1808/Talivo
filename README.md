@@ -135,6 +135,21 @@ npx convex run waitlist:removeByEmail '{"email":"person@example.com"}'
 (`removeByEmail` is an internal mutation — callable from the CLI/dashboard,
 never from the public form.)
 
+### Demo gigs (optional preview data)
+
+`convex/seed.ts` can populate a deployment with eight clearly-labelled
+demo gigs (one per category) under a "Talivo Demo Client" account — no fake
+applications, ratings or reviews. Seeding is idempotent, and removal is
+one command:
+
+```bash
+npx convex run seed:seedDemoGigs --prod        # add demo gigs
+npx convex run seed:removeDemoData --prod      # remove demo client + gigs
+```
+
+Remove demo data before a public launch so real users never apply to
+gigs nobody is behind.
+
 ### Auth
 
 Accounts are email + password via Convex Auth (`convex/auth.ts`). Sessions
